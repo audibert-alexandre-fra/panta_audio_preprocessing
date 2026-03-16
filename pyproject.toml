@@ -1,0 +1,21 @@
+[project]
+name = "panta-audio-preprocessing"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.4.3",
+    "requests>=2.32.5",
+    "soundfile>=0.13.1",
+    "soxr>=1.0.0",
+]
+
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.2",
+]

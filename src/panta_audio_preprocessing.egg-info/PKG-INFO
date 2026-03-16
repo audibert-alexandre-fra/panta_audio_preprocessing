@@ -1,0 +1,12 @@
+Metadata-Version: 2.4
+Name: panta-audio-preprocessing
+Version: 0.1.0
+Summary: Add your description here
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+Requires-Dist: numpy>=2.4.3
+Requires-Dist: requests>=2.32.5
+Requires-Dist: soundfile>=0.13.1
+Requires-Dist: soxr>=1.0.0
+
+# panta_audio_preprocessing
