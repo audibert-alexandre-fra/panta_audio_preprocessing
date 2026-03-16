@@ -12,6 +12,7 @@ import numpy as np
 import requests
 import soundfile as sf
 import soxr
+from panta_audio_preprocessing.constant import SAMPLING_RATE 
 logger = logging.getLogger(__name__)
 
 
@@ -21,17 +22,25 @@ EXPECTED_FORMAT_VALUES = [v.value.lower() for v in AudioFormat.__members__.value
 
 
 class AudioPanta:
-    def __init__(self, audio_array: np.ndarray, sampling_rate: int, format: str) -> None:
-        r"""Initialize an Audio instance with audio data, sampling rate, and format.
-
+    def __init__(self, audio_array: np.ndarray, sampling_rate: int, format: str, name_file: str, start_time: float, transcription: str | None) -> None:
+        r"""
         Args:
             audio_array: The audio data as a numpy array.
             sampling_rate: The sampling rate of the audio in Hz.
             format: The format of the audio file.
+            name_file: The name of the audio file.
+            start_time: The start time of the audio in seconds.
+            transcription: The transcription of the audio.
         """
         self.audio_array = audio_array
         self.sampling_rate = sampling_rate
         self.format = format
+        ### Unforce Sampling rate to constante ###
+        self.resample(SAMPLING_RATE)
+        self.sampling_rate = SAMPLING_RATE
+        self.name_file = name_file
+        self.start_time = start_time # in seconds
+        self.transcription = transcription
         self._check_valid()
 
     def __repr__(self) -> str:
@@ -45,6 +54,7 @@ class AudioPanta:
         assert isinstance(self.audio_array, np.ndarray), type(np.ndarray)
         assert self.audio_array.ndim == 1, f"{self.audio_array.ndim=}"
         assert self.format in EXPECTED_FORMAT_VALUES, f"{self.format=} not in {EXPECTED_FORMAT_VALUES=}"
+        assert self.name_file is not None
 
     @property
     def duration(self) -> float:
@@ -118,10 +128,10 @@ class AudioPanta:
         with open(file, "rb") as f:
             audio_bytes = f.read()
 
-        return AudioPanta.from_bytes(audio_bytes, strict=strict)
+        return AudioPanta.from_bytes(audio_bytes, strict=strict, name_file=str(Path(file).absolute()))
 
     @staticmethod
-    def from_bytes(audio_bytes: bytes, strict: bool = True) -> "AudioPanta":
+    def from_bytes(audio_bytes: bytes, strict: bool = True, name_file: str = None) -> "AudioPanta":
         r"""Create an AudioPanta instance from bytes.
 
         Args:
@@ -148,7 +158,7 @@ class AudioPanta:
             else:
                 audio_array = audio_array.mean(axis=1)
 
-        return AudioPanta(audio_array=audio_array, sampling_rate=sampling_rate, format=format)
+        return AudioPanta(audio_array=audio_array, sampling_rate=sampling_rate, format=format, name_file=name_file, start_time=0.0, transcription=None)
 
     def to_base64(self, format: str, prefix: bool = False) -> str:
         r"""Convert the audio data to a base64 encoded string.
@@ -205,3 +215,4 @@ class AudioPanta:
             path: The path to save the audio file to.
         """
         sf.write(path, self.audio_array, self.sampling_rate, format=self.format.upper())
+    

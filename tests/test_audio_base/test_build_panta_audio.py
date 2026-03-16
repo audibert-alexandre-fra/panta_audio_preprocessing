@@ -16,5 +16,16 @@ def test_save_audio():
     assert Path("test.wav").exists()
     os.remove("test.wav")
 
+def test_good_sampling_rate():
+    path_to_data = Path(__file__).resolve().parent.parent.parent / "data" / "data_develop" / "2.mp3"
+    audio = AudioPanta.from_file(str(path_to_data), strict=False)
+    assert audio.sampling_rate == 16_000
+
+    audio.save("test.wav")
+    audio = AudioPanta.from_file("test.wav", strict=False)
+    assert audio.sampling_rate == 16_000
+
+    os.remove("test.wav")
+
 if __name__ == "__main__":
     test_save_audio()

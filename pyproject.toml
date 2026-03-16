@@ -3,13 +3,17 @@ name = "panta-audio-preprocessing"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.12"  # ou <3.14 selon ton besoin
 dependencies = [
     "numpy>=2.4.3",
+    "pyannote-audio>=4.0.4",
     "requests>=2.32.5",
+    "silero-vad>=6.2.1",
     "soundfile>=0.13.1",
     "soxr>=1.0.0",
+    "torch>=2.10.0",
 ]
+
 
 
 [tool.setuptools.packages.find]

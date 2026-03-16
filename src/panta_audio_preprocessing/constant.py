@@ -1,0 +1,3 @@
+SAMPLING_RATE = 16_000
+MIN_DURATION = 5 # in seconds
+MAX_BLANKS_DURATION = 1 # in seconds
