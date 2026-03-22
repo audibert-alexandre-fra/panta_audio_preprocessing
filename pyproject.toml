@@ -5,6 +5,9 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.11,<3.12"  # ou <3.14 selon ton besoin
 dependencies = [
+    "evaluate>=0.4.6",
+    "jiwer>=4.0.0",
+    "librosa>=0.11.0",
     "numpy>=2.4.3",
     "pyannote-audio>=4.0.4",
     "requests>=2.32.5",
@@ -12,6 +15,7 @@ dependencies = [
     "soundfile>=0.13.1",
     "soxr>=1.0.0",
     "torch>=2.10.0",
+    "transformers==4.53.0",
 ]
 
 

@@ -1,13 +1,15 @@
 """ Base Audio From Mistral Common """
 import base64
+from dataclasses import dataclass
 import io
 import logging
+import os
 import re
 from enum import Enum
 from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING
-
+import hashlib
 import numpy as np
 import requests
 import soundfile as sf
@@ -20,9 +22,30 @@ available_formats = sf.available_formats()
 AudioFormat = Enum("AudioFormat", {format_name: format_name for format_name in available_formats})  
 EXPECTED_FORMAT_VALUES = [v.value.lower() for v in AudioFormat.__members__.values()]
 
+@dataclass
+class SegmentRecord:
+    id: str
+    name_file: str
+    transcription_whisper: str
+    transcription_kyutai: str 
+    duration: float
+    start_time: float
+    score_transcription: float | None = None
+    music_detection: bool | None = None
+
 
 class AudioPanta:
-    def __init__(self, audio_array: np.ndarray, sampling_rate: int, format: str, name_file: str, start_time: float, transcription: str | None) -> None:
+    def __init__(self,
+                 audio_array: np.ndarray,
+                 sampling_rate: int,
+                 format: str,
+                 name_file: str,
+                 start_time: float,
+                 transcription_whisper: str | None,
+                 transcription_kyutai: str | None,
+                 score: float | None = None,
+                 music_detection: float | None = None
+        ) -> None:
         r"""
         Args:
             audio_array: The audio data as a numpy array.
@@ -30,7 +53,9 @@ class AudioPanta:
             format: The format of the audio file.
             name_file: The name of the audio file.
             start_time: The start time of the audio in seconds.
-            transcription: The transcription of the audio.
+            transcription_whisper: The transcription_whisper of the audio.
+            transcription_kyutai: transcription_kyutai
+            score: The score obtained by the transcriber.
         """
         self.audio_array = audio_array
         self.sampling_rate = sampling_rate
@@ -39,8 +64,13 @@ class AudioPanta:
         self.resample(SAMPLING_RATE)
         self.sampling_rate = SAMPLING_RATE
         self.name_file = name_file
-        self.start_time = start_time # in seconds
-        self.transcription = transcription
+        self.start_time = round(start_time, 2) # in seconds
+        self.transcription_whisper = transcription_whisper
+        self.transcription_kyutai = transcription_kyutai
+        self.score = score
+        name_file_path = Path(name_file)
+        self.name = f"{name_file_path.stem}_{self.start_time}_{name_file_path.suffix}"
+        self.music_detection = music_detection
         self._check_valid()
 
     def __repr__(self) -> str:
@@ -158,7 +188,15 @@ class AudioPanta:
             else:
                 audio_array = audio_array.mean(axis=1)
 
-        return AudioPanta(audio_array=audio_array, sampling_rate=sampling_rate, format=format, name_file=name_file, start_time=0.0, transcription=None)
+        return AudioPanta(
+            audio_array=audio_array,
+            sampling_rate=sampling_rate,
+            format=format,
+            name_file=name_file,
+            start_time=0.0,
+            transcription_whisper=None,
+            transcription_kyutai=None
+            )
 
     def to_base64(self, format: str, prefix: bool = False) -> str:
         r"""Convert the audio data to a base64 encoded string.
@@ -208,11 +246,31 @@ class AudioPanta:
         self.audio_array = soxr.resample(self.audio_array, self.sampling_rate, new_sampling_rate, quality="HQ")
         self.sampling_rate = new_sampling_rate
 
-    def save(self, path: str) -> None:
+    def save(self,  path_to_save: str = None) -> None:
         r"""Save the audio data to a file.
 
         Args:
             path: The path to save the audio file to.
         """
-        sf.write(path, self.audio_array, self.sampling_rate, format=self.format.upper())
+        if path_to_save is None:
+            name_file = self.name
+        else:
+            name_file = os.path.join(path_to_save) 
+        sf.write(str(name_file), self.audio_array, self.sampling_rate, format=self.format.upper())
     
+    def build_segment_record(self, path_to_save: str = None) -> SegmentRecord:
+        if path_to_save is None:
+            name_file = self.name
+        else:
+            name_file = os.path.join(path_to_save, self.name) 
+        id = hashlib.sha256(f'{name_file}_{self.transcription_whisper}_{self.transcription_kyutai}_{self.duration}'.encode()).hexdigest()
+        return SegmentRecord(
+            id=id,
+            name_file=name_file,
+            transcription_whisper=self.transcription_whisper,
+            transcription_kyutai=self.transcription_kyutai,
+            duration=self.duration,
+            start_time=self.start_time,
+            score_transcription=self.score,
+            music_detection=self.music_detection
+        )
