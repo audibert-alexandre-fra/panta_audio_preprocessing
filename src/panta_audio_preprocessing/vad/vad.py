@@ -14,7 +14,9 @@ class Vad:
         """ Constructor """
         super().__init__()
         jit_path: Path = Path(__file__).parent.parent / "pre_trained_weights" / "silero"/ "silero_vad.jit"
-        self.model: torch.jit = torch.jit.load(str(jit_path))
+        self.model: torch.jit = torch.jit.load(str(jit_path)) # Load our model
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.model = torch.jit.load(str(jit_path), map_location=self.device)
     
     def __call__(self, audio: AudioPanta) -> list[AudioPanta] | None:
         """ Return a list of audio if a voice is detected
@@ -31,7 +33,7 @@ class Vad:
 
         detected_voice = get_speech_timestamps(
             model=self.model,
-            audio=torch.tensor(audio_array),
+            audio=torch.tensor(audio_array).to(self.device),
             sampling_rate=SAMPLING_RATE,
             min_speech_duration_ms=MIN_DURATION * 1_000,
             min_silence_duration_ms=MAX_BLANKS_DURATION * 1_000
@@ -47,7 +49,7 @@ class Vad:
                 name_file=audio.name_file,
                 start_time=audio.start_time + meta_info_va["start"] / SAMPLING_RATE,
                 transcription_whisper=audio.transcription_whisper,
-                transcription_kyutai=audio.transcription_kyutai
+                transcription_canary=audio.transcription_canary
             )
         for meta_info_va in detected_voice
         ]

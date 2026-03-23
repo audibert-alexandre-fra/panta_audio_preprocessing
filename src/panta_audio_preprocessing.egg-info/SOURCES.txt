@@ -16,7 +16,6 @@ src/panta_audio_preprocessing/panta_audio/panta_audio.py
 src/panta_audio_preprocessing/pipeline/__init__.py
 src/panta_audio_preprocessing/pipeline/pipeline.py
 src/panta_audio_preprocessing/pre_trained_weights/pull.py
-src/panta_audio_preprocessing/pre_trained_weights/pull_kyutai.py
 src/panta_audio_preprocessing/speaker_segmentation/__init__.py
 src/panta_audio_preprocessing/speaker_segmentation/speaker_segmentation.py
 src/panta_audio_preprocessing/transcriber/__init__.py

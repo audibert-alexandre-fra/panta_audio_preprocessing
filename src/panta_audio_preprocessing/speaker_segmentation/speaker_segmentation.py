@@ -20,6 +20,7 @@ from panta_audio_preprocessing.panta_audio.panta_audio import AudioPanta
 model_path = Path(__file__).parent.parent / "pre_trained_weights" /"pyannote_sd/models--pyannote--speaker-diarization-community-1/snapshots/3533c8cf8e369892e6b79ff1bf80f7b0286a54ee"
 class SpeakerIdentificater:
     def __init__(self) -> None:
+        """ Constructor for our Speaker Identificateur"""
         self.pipeline = Pipeline.from_pretrained(str(model_path)) # Load the model
         # Move the model to the GPU if available
         self.pipeline.to(torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")) #
@@ -45,7 +46,7 @@ class SpeakerIdentificater:
             # Use this forme to avoid the use of ffmpeg
             inputs = {
                 "waveform": waveform,
-                "sample_rate": audio.sampling_rate
+                "sample_rate": audio.sampling_rate # 
             }
             # Run the pipeline
             output = self.pipeline(inputs, preload=False)
@@ -66,22 +67,12 @@ class SpeakerIdentificater:
                         name_file=audio.name_file,
                         start_time=audio.start_time + turn.start,
                         transcription_whisper=audio.transcription_whisper,
-                        transcription_kyutai=audio.transcription_kyutai
+                        transcription_canary=audio.transcription_canary
                     )
                     all_output.append(audio_save)
         if len(all_output) == 0:
             return None
         return all_output
-
-
-class Segmentv2(Segment):
-    def __init__(self, start: float, end: float, speaker: str, merge_left: bool=True, merge_right: bool=True):
-        super.__init__(start=start, end=end)
-        self.speaker = speaker
-        self.merge_left = merge_left
-        self.merge_right = merge_right
-
-
 
 
 def filter_overlapping(list_to_remove_overlap: list["Segment", Any]) -> list["Segment", Any] | None:
@@ -92,15 +83,13 @@ def filter_overlapping(list_to_remove_overlap: list["Segment", Any]) -> list["Se
     """
     # Sanity check
     if len(list_to_remove_overlap) == 0:
-        return None
-    overlapping_segments = found_overlapping_area(list_to_remove_overlap) # Segment without possible merging
-    score = [0]*len(list_to_remove_overlap)
+        return None # If no length return None
+    overlapping_segments = found_overlapping_area(list_to_remove_overlap) # Segment without possible merging, should keep it for remerging
+    score = [0]*len(list_to_remove_overlap) # score of overlapping segment
     for i in range(len(list_to_remove_overlap)):
-        for j in range(i+1, len(list_to_remove_overlap)):
-            if list_to_remove_overlap[i][0].overlaps(list_to_remove_overlap[j][0].start) or list_to_remove_overlap[i][0].overlaps(list_to_remove_overlap[j][0].end):
+        for interdit_segment in overlapping_segments:
+            if list_to_remove_overlap[i][0].intersects(interdit_segment):
                 score[i] += 1
-                score[j] += 1
-    print([list_to_remove_overlap[i] for i in range(len(list_to_remove_overlap)) if score[i] > 0])
     final_list = [list_to_remove_overlap[i] for i in range(len(list_to_remove_overlap)) if score[i] == 0]
     if len(final_list) == 0:
         return None
@@ -132,7 +121,8 @@ def filter_overlapping(list_to_remove_overlap: list["Segment", Any]) -> list["Se
     return final_list_segment
 
 
-def found_overlapping_area(list_to_remove_overlap: list["Segment", Any]) -> list["Segment", Any]:
+def found_overlapping_area(list_to_remove_overlap: list["Segment", Any]) -> list[tuple[Segment, Any]]:
+    """ Found all overlapping area"""
     list_of_overlapping_area = []
     for i in range(len(list_to_remove_overlap)):
         for j in range(i+1, len(list_to_remove_overlap)):
@@ -140,3 +130,6 @@ def found_overlapping_area(list_to_remove_overlap: list["Segment", Any]) -> list
                 list_of_overlapping_area.append(list_to_remove_overlap[i][0] & list_to_remove_overlap[j][0])
     return list_of_overlapping_area
 
+
+if __name__ == '__main__':
+    SpeakerIdentificater()

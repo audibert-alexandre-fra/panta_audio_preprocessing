@@ -6,42 +6,39 @@ import tarfile
 from time import time
 
 from panta_audio_preprocessing.bdd.bdd import PantaDB
+from panta_audio_preprocessing.constant import BATCH_SIZE
 from panta_audio_preprocessing.filter.music_filter import MusicDetector
 from panta_audio_preprocessing.panta_audio.panta_audio import AudioPanta
 from panta_audio_preprocessing.speaker_segmentation.speaker_segmentation import SpeakerIdentificater
 from panta_audio_preprocessing.transcriber.french_transcriber import WhisperTranscriber
-from panta_audio_preprocessing.transcriber.transcribert_kuytai import KyutaiTranscriber
 from panta_audio_preprocessing.transcriber.utils import find_split_points, split_all_audio
 from panta_audio_preprocessing.vad.vad import Vad
 import logging
 import evaluate
 from panta_audio_preprocessing.transcriber.transcriber_canary import CanaryTranscriber
+import re
+import unicodedata
 wer_metric = evaluate.load("wer")
 
 
-import re
-import unicodedata
-
 def normalize_text(text: str) -> str:
-    # 1. lowercase
-    text = text.lower()
-    
-    # 2. remove accents / diacritics
+    """ Normalize text for Asr
+
+    Args:
+        text (str): text as input
+
+    Returns:
+        str: return text
+    """
+    text = text.lower() # 1. lowercase
     text = ''.join(
         c for c in unicodedata.normalize('NFD', text)
         if unicodedata.category(c) != 'Mn'
-    )
-    
-    # 3. remove punctuation
-    text = re.sub(r"[^\w\s]", " ", text)
-    
-    # 4. normalize whitespace
-    text = re.sub(r"\s+", " ", text).strip()
-    
-    # 5. remove trailing 's' (plural normalization)
+    )# 2. remove accents / diacritics
+    text = re.sub(r"[^\w\s]", " ", text) # 3. remove punctuation
+    text = re.sub(r"\s+", " ", text).strip()# 4. normalize whitespace
     words = text.split()
-    words = [w[:-1] if w.endswith('s') else w for w in words]
-    
+    words = [w[:-1] if w.endswith('s') else w for w in words]# 5. remove trailing 's' (plural normalization)
     return " ".join(words)
 
 
@@ -58,30 +55,34 @@ class Pipeline:
         """ Process audio file """
         logging.info(f' File processed {audio.name_file}')
         logging.info(f' First steps {audio}')
+        time_vad = time()
         audio_va: list[AudioPanta] | None = self.vad(audio=audio) # VAD
-        logging.info(f' Second steps {audio_va}')
+        logging.info(f' Second steps {audio_va}, time vad {time() - time_vad}')
+        time_diarization = time()
         audio_va_speaker: list[AudioPanta] | None = self.speaker_identificateur(audios=audio_va) # SpeakerIdentificater
-        logging.info(f' Third steps {audio_va_speaker}')
+        logging.info(f' Third steps {len(audio_va_speaker)}, diarization {time() - time_diarization}')
+        time_split = time()
         audio_split = split_all_audio(audio_va_speaker)
         if audio_split is None:
             return None
-        logging.info(f"Step 4 len audio split {audio_split}")
-        for audio in audio_split:
-            logging.info(f" Process audio length {audio.duration}")
+        logging.info(f"Step 4 len audio split {audio_split}, time split {time() - time_split}")
+        time_transcription = time()
+        for i in range(0, len(audio_split), BATCH_SIZE):
+            audios = audio_split[i:min(i + BATCH_SIZE, len(audio_split))]
             a = time()
-            logging.info(f" Device whisper {self.transcriber.device} ")
-            self.transcriber.get_transcribe(audio=audio) # Transcriber
+            self.transcriber.get_transcribe_batch(audios=audios) # Transcriber
             logging.info(f" {time() - a} time whisper")
-            logging.info(f" Device kyutai{ self.transcriber_2.device}")
+            logging.info(f" Device canary{ self.transcriber_2.device}")
             a = time()
-            self.transcriber_2.get_transcribe(audio=audio)
-            logging.info(f" {time() - a} time kyutai")
-            audio.score = wer_metric.compute(
-                predictions=[normalize_text(audio.transcription_whisper)],
-                references=[normalize_text(audio.transcription_kyutai)]
-            )
-            self.music_detection(audio=audio)
-            logging.info(f"END PROCESS audio")
+            self.transcriber_2.get_transcribe_batch(audios=audios)
+            logging.info(f" {time() - a} time canary")
+            for audio in audios:
+                audio.score = wer_metric.compute(
+                    predictions=[normalize_text(audio.transcription_whisper)],
+                    references=[normalize_text(audio.transcription_canary)]
+                )
+                self.music_detection(audio=audio)
+        logging.info(f"END PROCESS audio, time transcription: {time() - time_transcription}")
         return audio_split
 
     def process_folder_transcription(self, folder_path: str) -> None:

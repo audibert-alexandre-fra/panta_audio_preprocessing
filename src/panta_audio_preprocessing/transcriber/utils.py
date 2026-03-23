@@ -47,7 +47,7 @@ def split_all_audio(audios: list[AudioPanta] | None) -> list[AudioPanta] | None:
                 format=audio.format,
                 name_file=audio.name_file,
                 start_time=audio.start_time + start / audio.sampling_rate,
-                transcription_kyutai=None,
+                transcription_canary=None,
                 transcription_whisper=None
             )
             all_audios.append(new_audio)

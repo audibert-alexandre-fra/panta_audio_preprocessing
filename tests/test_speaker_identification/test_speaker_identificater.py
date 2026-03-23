@@ -5,7 +5,6 @@ from pathlib import Path
 from panta_audio_preprocessing.constant import MIN_DURATION
 from panta_audio_preprocessing.panta_audio.panta_audio import AudioPanta
 from panta_audio_preprocessing.speaker_segmentation.speaker_segmentation import SpeakerIdentificater
-import torch
 
 
 def test_speaker_identifateur():

@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11,<3.12"  # ou <3.14 selon ton besoin
 dependencies = [
     "evaluate>=0.4.6",
+    "hydra-core>=1.3.2",
     "jiwer>=4.0.0",
     "librosa>=0.11.0",
     "numpy>=2.4.3",
@@ -25,5 +26,6 @@ where = ["src"]
 
 [dependency-groups]
 dev = [
+    "matplotlib>=3.10.8",
     "pytest>=9.0.2",
 ]
