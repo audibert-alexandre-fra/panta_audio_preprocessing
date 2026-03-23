@@ -27,7 +27,7 @@ class SegmentRecord:
     id: str
     name_file: str
     transcription_whisper: str
-    transcription_kyutai: str 
+    transcription_canary: str 
     duration: float
     start_time: float
     score_transcription: float | None = None
@@ -42,7 +42,7 @@ class AudioPanta:
                  name_file: str,
                  start_time: float,
                  transcription_whisper: str | None,
-                 transcription_kyutai: str | None,
+                 transcription_canary: str | None,
                  score: float | None = None,
                  music_detection: float | None = None
         ) -> None:
@@ -54,19 +54,19 @@ class AudioPanta:
             name_file: The name of the audio file.
             start_time: The start time of the audio in seconds.
             transcription_whisper: The transcription_whisper of the audio.
-            transcription_kyutai: transcription_kyutai
+            transcription_canary: transcription_canary
             score: The score obtained by the transcriber.
         """
         self.audio_array = audio_array
         self.sampling_rate = sampling_rate
         self.format = format
         ### Unforce Sampling rate to constante ###
-        self.resample(SAMPLING_RATE)
-        self.sampling_rate = SAMPLING_RATE
+        if self.sampling_rate != SAMPLING_RATE:
+            self.resample(SAMPLING_RATE)
         self.name_file = name_file
         self.start_time = round(start_time, 2) # in seconds
         self.transcription_whisper = transcription_whisper
-        self.transcription_kyutai = transcription_kyutai
+        self.transcription_canary = transcription_canary
         self.score = score
         name_file_path = Path(name_file)
         self.name = f"{name_file_path.stem}_{self.start_time}_{name_file_path.suffix}"
@@ -85,6 +85,7 @@ class AudioPanta:
         assert self.audio_array.ndim == 1, f"{self.audio_array.ndim=}"
         assert self.format in EXPECTED_FORMAT_VALUES, f"{self.format=} not in {EXPECTED_FORMAT_VALUES=}"
         assert self.name_file is not None
+        assert self.sampling_rate == SAMPLING_RATE
 
     @property
     def duration(self) -> float:
@@ -139,12 +140,12 @@ class AudioPanta:
         return AudioPanta.from_bytes(audio_bytes, strict=strict)
 
     @staticmethod
-    def from_file(file: str, strict: bool = True) -> "AudioPanta":
+    def from_file(file: str, strict: bool = False) -> "AudioPanta":
         r"""Create an AudioPanta instance from an audio file.
 
         Args:
             file: Path to the audio file.
-            strict: Whether to strictly enforce mono audio. Defaults to True.
+            strict: Whether to strictly enforce mono audio. Defaults to False.
 
         Returns:
             An instance of the AudioPanta class.
@@ -195,7 +196,7 @@ class AudioPanta:
             name_file=name_file,
             start_time=0.0,
             transcription_whisper=None,
-            transcription_kyutai=None
+            transcription_canary=None
             )
 
     def to_base64(self, format: str, prefix: bool = False) -> str:
@@ -263,12 +264,12 @@ class AudioPanta:
             name_file = self.name
         else:
             name_file = os.path.join(path_to_save, self.name) 
-        id = hashlib.sha256(f'{name_file}_{self.transcription_whisper}_{self.transcription_kyutai}_{self.duration}'.encode()).hexdigest()
+        id = hashlib.sha256(f'{name_file}_{self.transcription_whisper}_{self.transcription_canary}_{self.duration}'.encode()).hexdigest()
         return SegmentRecord(
             id=id,
             name_file=name_file,
             transcription_whisper=self.transcription_whisper,
-            transcription_kyutai=self.transcription_kyutai,
+            transcription_canary=self.transcription_canary,
             duration=self.duration,
             start_time=self.start_time,
             score_transcription=self.score,

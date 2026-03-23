@@ -9,7 +9,7 @@
             "name": "Python Debugger: Current File",
             "type": "debugpy",
             "request": "launch",
-            "program": "${workspaceFolder}/tests/test_pipeline/test_pipline.py",
+            "program": "${workspaceFolder}/tests/test_audio_base/test_build_panta_audio.py",
             "console": "integratedTerminal",
             "justMyCode": false
         }
