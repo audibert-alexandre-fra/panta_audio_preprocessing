@@ -8,7 +8,7 @@ from panta_audio_preprocessing.speaker_segmentation.speaker_segmentation import 
 
 
 def test_speaker_identifateur():
-    path_to_data = Path(__file__).resolve().parent.parent.parent / "data" / "data_develop" / "100.wav"
+    path_to_data = Path(__file__).resolve().parent.parent.parent / "data" / "test_archi" / "audios" /"103.wav"
     model = SpeakerIdentificater()
     data = AudioPanta.from_file(str(path_to_data), strict=False)
     all_data = model(audios=[data])

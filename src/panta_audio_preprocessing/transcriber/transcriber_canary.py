@@ -9,7 +9,6 @@ from panta_audio_preprocessing.panta_audio.panta_audio import AudioPanta
  
 class CanaryTranscriber:
     MODEL_ID = "nvidia/canary-1b-v2"
- 
     def __init__(self) -> None:
         self.device = 'cuda' if torch.cuda.is_available() else 'cpu' # search device
         self.model = EncDecMultiTaskModel.from_pretrained(self.MODEL_ID, map_location=self.device) # init Model

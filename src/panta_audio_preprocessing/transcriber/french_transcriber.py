@@ -21,7 +21,8 @@ class WhisperTranscriber:
         self.model = AutoModelForSpeechSeq2Seq.from_pretrained(
             model_id,
             torch_dtype=self.torch_dtype,
-            low_cpu_mem_usage=True
+            low_cpu_mem_usage=True,
+            local_files_only=True
         ) # Build Model
         self.model.to(self.device) # Set the model to right device
         if torch.cuda.is_available():

@@ -42,3 +42,12 @@ class PantaDB:
             )
         """, segment.__dict__)
         self.conn.commit()
+
+    def get_all_files(self) -> list:
+        files = self.conn.execute("""
+            SELECT name_file
+            FROM segments
+        """).fetchall()
+        files = [file[0] for file in files]
+        all_name_file_process = ['_'.join(file.split("_")[:-2]) + file.split("_")[-1] for file in files]
+        return list(set(all_name_file_process))

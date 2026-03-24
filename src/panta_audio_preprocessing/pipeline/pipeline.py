@@ -51,15 +51,25 @@ class Pipeline:
         self.transcriber_2 = CanaryTranscriber()
         self.music_detection = MusicDetector()
     
-    def process(self, audio: AudioPanta) -> list[AudioPanta] | None:
+    def process(self, audio: AudioPanta | list[AudioPanta]) -> list[AudioPanta] | None:
         """ Process audio file """
-        logging.info(f' File processed {audio.name_file}')
         logging.info(f' First steps {audio}')
         time_vad = time()
-        audio_va: list[AudioPanta] | None = self.vad(audio=audio) # VAD
+        if isinstance(audio, list):
+            audio_va = []
+            for single in audio:
+                detection: list[AudioPanta] | None = self.vad(audio=single) # VAD
+                if detection is not None:
+                    audio_va.extend(detection)
+            if len(audio_va) == 0:
+                return None
+        else:
+            audio_va: list[AudioPanta] | None = self.vad(audio=audio) # VAD
         logging.info(f' Second steps {audio_va}, time vad {time() - time_vad}')
         time_diarization = time()
         audio_va_speaker: list[AudioPanta] | None = self.speaker_identificateur(audios=audio_va) # SpeakerIdentificater
+        if audio_va_speaker is None:
+            return None
         logging.info(f' Third steps {len(audio_va_speaker)}, diarization {time() - time_diarization}')
         time_split = time()
         audio_split = split_all_audio(audio_va_speaker)
@@ -92,56 +102,58 @@ class Pipeline:
         folder_path = Path(folder_path).resolve()
         if not folder_path.exists():
             raise FileNotFoundError(f"{folder_path} does not exist")
-        folder_path = Path(folder_path).resolve()
         bdd_name = folder_path.parent / (f"{folder_path.stem}_processed.db")
         bdd = PantaDB(db_path=bdd_name)
         name_new_folder = f"{folder_path.stem}_processed"
-        path_to_build_folder = folder_path.parent / (name_new_folder)
+        path_to_build_folder = folder_path.parent / (name_new_folder) # Absolute path to folder to put data
         os.makedirs(str(path_to_build_folder), exist_ok=True)
-        if not folder_path.suffix == ".tar":
-            logging.info(f"{folder_path} is not a normal folder")
-            for root, dirs, files in os.walk(str(folder_path)):
-                for file in files:
-                    if file.endswith((".mp3", ".mp4", ".wav")):
-                        full_path = Path(os.path.join(root, file)).resolve()
-                        relative_path = full_path.relative_to(folder_path)
-                        output_folder = path_to_build_folder / relative_path
-                        output_folder.parent.mkdir(parents=True, exist_ok=True)
-                        audios = self.process(audio=AudioPanta.from_file(str(full_path), strict=False))
-                        if audios is not None and len(audios) != 0:
-                            for audio in audios:
-                                audio.save(output_folder.parent / audio.name)
-                                bdd.insert(audio.build_segment_record(name_new_folder / relative_path.parent))
-        else:
-            logging.info(f"{folder_path} is a tar file")
-            tar_folder = tarfile.open(folder_path)
-            for member in tar_folder.getmembers():
-                if member.name.endswith((".mp3", ".mp4", ".wav")):
-                    extract_one = tar_folder.extractfile(member)
-                    older_name_in_path = Path(name_new_folder) / Path(*Path(member.name).parts[1:])
-                    new_path_in_folder = path_to_build_folder.parent / older_name_in_path
-                    new_path_in_folder.parent.mkdir(parents=True, exist_ok=True)
-                    audio = AudioPanta.from_bytes(audio_bytes=extract_one.read(), strict=False, name_file=str(Path(member.name).name))
-                    audios = self.process(audio=audio)
-                    if audios is not None and len(audios) != 0:
-                        for audio in audios:
-                            audio.save(folder_path.parent / older_name_in_path.parent / audio.name)
-                            bdd.insert(audio.build_segment_record(older_name_in_path.parent))
-
-
-
-if __name__ == '__main__':
-    text_1 = "à l'usage des nouvelles technos et évidemment au plus proche des consos on va sans doute faire évoluer Elocasto très probablement"
-    text_2 = "à l'usage des nouvelles techno et évidemment au plus proche des conso, on va sans doute faire évoluer Hello Casto, très probablement."
-    text_1_process = normalize_text(text_1)
-    text_2_process = normalize_text(text_2)
-    print(text_1_process)
-    print(text_2_process)
-    score = wer_metric.compute(
-                predictions=[text_1_process],
-                references=[text_2_process]
-            )
-    print(score)
+        # if not folder_path.suffix == ".tar":
+        #     logging.info(f"{folder_path} is not a normal folder")
+        #     for root, dirs, files in os.walk(str(folder_path)):
+        #         for file in files:
+        #             if file.endswith((".mp3", ".mp4", ".wav")):
+        #                 full_path = Path(os.path.join(root, file)).resolve()
+        #                 relative_path = full_path.relative_to(folder_path)
+        #                 output_folder = path_to_build_folder / relative_path
+        #                 output_folder.parent.mkdir(parents=True, exist_ok=True)
+        #                 audios = self.process(audio=AudioPanta.from_file(str(full_path), strict=False))
+        #                 if audios is not None and len(audios) != 0:
+        #                     for audio in audios:
+        #                         audio.save(output_folder.parent / audio.name)
+        #                         bdd.insert(audio.build_segment_record(name_new_folder / relative_path.parent))
+        # else:
+        logging.info(f"{folder_path} is a tar file")
+        tar_folder = tarfile.open(folder_path)
+        batch = []
+        already_seing = bdd.get_all_files()
+        logging.info(f"seing path {already_seing}")
+        for member in tar_folder.getmembers():
+            if member.name.endswith((".mp3", ".mp4", ".wav")):
+                name_file_in_tar = str(Path(name_new_folder) / Path(*Path(member.name).parts[1:]))
+                if name_file_in_tar in already_seing:
+                    continue
+                extract_one = tar_folder.extractfile(member) # Extract one file
+                older_name_in_path = path_to_build_folder / Path(*Path(member.name).parts[1:]) # Absolute path with new name, in new folder
+                older_name_in_path.parent.mkdir(parents=True, exist_ok=True)
+                audio = AudioPanta.from_bytes(
+                    audio_bytes=extract_one.read(),
+                    strict=False,
+                    name_file=name_file_in_tar
+                )
+                batch.append(audio)
+                if len(batch) == BATCH_SIZE:
+                    results = self.process(audio=batch)
+                    if results is not None:
+                        for audio in results:
+                            audio.save_with_name_file_path(path_to_save=path_to_build_folder.parent)
+                            bdd.insert(audio.build_segment_record())
+                    batch = []
+        if batch:
+            results = self.process(audio=batch)
+            if results is not None:
+                for audio in results:
+                        audio.save_with_name_file_path()
+                        bdd.insert(audio.build_segment_record())
 
 
 

@@ -119,27 +119,6 @@ class AudioPanta:
             raise ValueError(f"Failed to create AudioPanta instance from URL: {url} .") from e
 
     @staticmethod
-    def from_base64(audio_base64: str, strict: bool = True) -> "AudioPanta":
-        r"""Create an AudioPanta instance from a base64 encoded string.
-
-        Args:
-            audio_base64: The base64 encoded audio data.
-            strict: Whether to strictly enforce mono audio. Defaults to True.
-
-        Returns:
-            An instance of the AudioPanta class.
-        """
-        if re.match(r"^data:audio/\w+;base64,", audio_base64):  # Remove the prefix if it exists
-            audio_base64 = audio_base64.split(",")[1]
-
-        try:
-            audio_bytes = base64.b64decode(audio_base64)
-        except Exception as e:
-            raise ValueError("base64 decoding failed. Please check the input string is a valid base64.") from e
-
-        return AudioPanta.from_bytes(audio_bytes, strict=strict)
-
-    @staticmethod
     def from_file(file: str, strict: bool = False) -> "AudioPanta":
         r"""Create an AudioPanta instance from an audio file.
 
@@ -199,43 +178,6 @@ class AudioPanta:
             transcription_canary=None
             )
 
-    def to_base64(self, format: str, prefix: bool = False) -> str:
-        r"""Convert the audio data to a base64 encoded string.
-
-        Args:
-            format: The format to encode the audio in.
-            prefix: Whether to add a data prefix to the base64 encoded string.
-
-        Returns:
-            The base64 encoded audio data.
-        """
-        assert format in EXPECTED_FORMAT_VALUES, f"{format=} not in {EXPECTED_FORMAT_VALUES=}"
-
-        with io.BytesIO() as audio_file:
-            sf.write(audio_file, self.audio_array, self.sampling_rate, format=format.upper())
-            audio_file.seek(0)
-            base64_str = base64.b64encode(audio_file.read()).decode("utf-8")
-        if prefix:
-            base64_str = f"data:audio/{format.lower()};base64,{base64_str}"
-        return base64_str
-
-    @staticmethod
-    def from_raw_audio(audio: "RawAudio") -> "AudioPanta":
-        r"""Create an AudioPanta instance from a RawAudio object.
-
-        Args:
-            audio: The RawAudio object containing audio data.
-
-        Returns:
-            An instance of the AudioPanta class.
-        """
-        if isinstance(audio.data, bytes):
-            return AudioPanta.from_bytes(audio.data)
-        elif isinstance(audio.data, str):
-            return AudioPanta.from_base64(audio.data)
-        else:
-            raise ValueError(f"Unsupported audio data type: {type(audio.data)}")
-
     def resample(self, new_sampling_rate: int) -> None:
         r"""Resample audio data to a new sampling rate.
 
@@ -246,6 +188,18 @@ class AudioPanta:
             return
         self.audio_array = soxr.resample(self.audio_array, self.sampling_rate, new_sampling_rate, quality="HQ")
         self.sampling_rate = new_sampling_rate
+
+    def save_with_name_file_path(self,  path_to_save: str = None) -> None:
+        r"""Save the audio data to a file.
+
+        Args:
+            path: The path to save the audio file to.
+        """
+        if path_to_save is None:
+            name_file = self.name
+        else:
+            name_file = str(Path(path_to_save).resolve() / Path(self.name_file).parent / self.name)
+        sf.write(str(name_file), self.audio_array, self.sampling_rate, format=self.format.upper())
 
     def save(self,  path_to_save: str = None) -> None:
         r"""Save the audio data to a file.
@@ -261,7 +215,7 @@ class AudioPanta:
     
     def build_segment_record(self, path_to_save: str = None) -> SegmentRecord:
         if path_to_save is None:
-            name_file = self.name
+            name_file = str(Path(self.name_file).parent / self.name)
         else:
             name_file = os.path.join(path_to_save, self.name) 
         id = hashlib.sha256(f'{name_file}_{self.transcription_whisper}_{self.transcription_canary}_{self.duration}'.encode()).hexdigest()

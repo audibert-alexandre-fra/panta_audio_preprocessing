@@ -1,5 +1,3 @@
-
-
 from pathlib import Path
 from time import time
 
@@ -16,5 +14,12 @@ def test_pipline():
     pipeline.process_folder_transcription(path)
     print(time() - pipline_start)
 
+def test_pipline_tar():
+    path = Path(__file__).parent.parent.parent / "data" / "test_archi_tar.tar"
+    pipeline = Pipeline()
+    pipline_start = time()
+    pipeline.process_folder_transcription(path)
+    print(time() - pipline_start)
+
 if __name__ == "__main__":
-    test_pipline()
+    test_pipline_tar()

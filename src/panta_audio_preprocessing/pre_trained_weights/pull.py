@@ -9,7 +9,7 @@ model = AutoModelForSpeechSeq2Seq.from_pretrained(model_id)
 processor = AutoProcessor.from_pretrained(model_id)
 
 # Sauvegarde locale
-save_path = "./whisper_local"
+save_path = "./pre_trained_weights/whisper_local"
 
 model.save_pretrained(save_path)
 processor.save_pretrained(save_path)

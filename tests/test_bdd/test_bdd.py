@@ -12,5 +12,6 @@ def test_build_bdd():
 def test_intert_new_audio():
     path = Path(__file__).resolve().parent.parent.parent / "data" / "data_develop" / "2.mp3"
     audio = AudioPanta.from_file(file=path)
-    data_base = PantaDB("test.db")
+    current_path =  Path(__file__).resolve().parent
+    data_base = PantaDB(str( current_path / "test.db"))
     data_base.insert(audio.build_segment_record())

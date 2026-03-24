@@ -51,7 +51,13 @@ class SpeakerIdentificater:
             # Run the pipeline
             output = self.pipeline(inputs, preload=False)
             # Remove overlapping
-            speaker_diarization = filter_overlapping(list(output.speaker_diarization))
+            tracks = list(output.speaker_diarization.itertracks(yield_label=True))
+            if len(tracks) == 0:
+                return None
+            tracks = [(track[0], track[2]) for track in tracks]
+            # speaker_diarization = merge_tracks(tracks)
+            speaker_diarization = filter_overlapping(tracks)
+            # speaker_diarization = filter_overlapping(list(output.speaker_diarization))
             if speaker_diarization is None:
                 continue
             sr = audio.sampling_rate
@@ -129,6 +135,28 @@ def found_overlapping_area(list_to_remove_overlap: list["Segment", Any]) -> list
             if list_to_remove_overlap[i][1] != list_to_remove_overlap[j][1] and list_to_remove_overlap[i][0].intersects(list_to_remove_overlap[j][0]):
                 list_of_overlapping_area.append(list_to_remove_overlap[i][0] & list_to_remove_overlap[j][0])
     return list_of_overlapping_area
+
+def merge_tracks(tracks):
+    dictionnary_same_speaker = defaultdict(list)
+    for segment_speaker, speaker in tracks:
+        dictionnary_same_speaker[speaker].append(segment_speaker)
+    final_list_segment = []
+    for list_segment in dictionnary_same_speaker.values():
+        list_segment = sorted(list_segment, key=lambda s: s.start)
+        previous_segment = None
+        for segment in list_segment:
+            if previous_segment is None:
+                previous_segment = segment
+                continue
+            if previous_segment.intersects(segment) or (segment.start - previous_segment.end) < MAX_BLANKS_DURATION:
+                new_segment = previous_segment | segment
+                previous_segment = new_segment
+            else:
+                final_list_segment.append(previous_segment)
+                previous_segment = segment
+        if previous_segment is not None:
+            final_list_segment.append(previous_segment)
+    return final_list_segment
 
 
 if __name__ == '__main__':
