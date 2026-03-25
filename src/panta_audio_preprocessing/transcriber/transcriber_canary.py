@@ -8,10 +8,10 @@ from panta_audio_preprocessing.panta_audio.panta_audio import AudioPanta
  
  
 class CanaryTranscriber:
-    MODEL_ID = "nvidia/canary-1b-v2"
     def __init__(self) -> None:
+        path_to_checkpoints = str(Path(__file__).resolve().parent.parent / 'pre_trained_weights' / 'canary-1b-v2.nemo')
         self.device = 'cuda' if torch.cuda.is_available() else 'cpu' # search device
-        self.model = EncDecMultiTaskModel.from_pretrained(self.MODEL_ID, map_location=self.device) # init Model
+        self.model = EncDecMultiTaskModel.restore_from(path_to_checkpoints, map_location=self.device) # init Model
         # Set Greedy deocoding
         decode_cfg = self.model.cfg.decoding
         decode_cfg.beam.beam_size = 1
