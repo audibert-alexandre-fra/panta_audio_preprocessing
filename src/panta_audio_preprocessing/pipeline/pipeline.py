@@ -18,6 +18,7 @@ import evaluate
 from panta_audio_preprocessing.transcriber.transcriber_canary import CanaryTranscriber
 import re
 import unicodedata
+from tqdm import tqdm
 wer_metric = evaluate.load("wer")
 
 
@@ -127,7 +128,7 @@ class Pipeline:
         batch = []
         already_seing = bdd.get_all_files()
         logging.info(f"seing path {already_seing}")
-        for member in tar_folder.getmembers():
+        for member in tqdm(tar_folder.getmembers()):
             if member.name.endswith((".mp3", ".mp4", ".wav")):
                 name_file_in_tar = str(Path(name_new_folder) / Path(*Path(member.name).parts[1:]))
                 if name_file_in_tar in already_seing:
