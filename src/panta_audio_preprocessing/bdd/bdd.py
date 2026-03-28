@@ -87,15 +87,13 @@ class PantaDB:
             save_json(path=name, data=all_input)
 
     def get_all_files_unique_transcribe(self) -> list:
-        files = self.conn.execute("""
-            SELECT name_file, transcription_canary, transcription_whisper
+        data = self.conn.execute("""
+            SELECT name_file, transcription_canary
             FROM segments
         """).fetchall()
         output = {}
-        print(files)
-        raise
-        files = [file[0] for file in files]
-        transcription = [file[1] for file in files]
+        files = [file[0] for file in data]
+        transcription = [file[1] for file in data]
         all_name_file_process = ['_'.join(file.split("_")[:-2]) + file.split("_")[-1] for file in files]
         for file, transcription in zip(all_name_file_process, transcription):
             output[file] = transcription
