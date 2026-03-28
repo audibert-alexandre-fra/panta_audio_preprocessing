@@ -8,7 +8,7 @@ wer_metric = evaluate.load("/lustre/fswork/projects/rech/oou/uid39ok/.cache/hugg
 
 with open("/lustre/fsn1/projects/rech/oou/uid39ok/train/train.json", "r", encoding="utf-8") as fichier:
     data = json.load(fichier)
-
+print(data)
     
 
 db = PantaDB("/lustre/fsn1/projects/rech/oou/uid39ok/train/audio_processed.db")
