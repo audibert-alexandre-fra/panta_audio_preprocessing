@@ -8,8 +8,13 @@ wer_metric = evaluate.load("/lustre/fswork/projects/rech/oou/uid39ok/.cache/hugg
 
 with open("/lustre/fsn1/projects/rech/oou/uid39ok/train/train.json", "r", encoding="utf-8") as fichier:
     data = json.load(fichier)
-print(data)
-    
-
+new_dict = {}
+for value in data.values():
+    new_dict[value["path"][2:]] = value["trans"]
 db = PantaDB("/lustre/fsn1/projects/rech/oou/uid39ok/train/audio_processed.db")
-dict = db.get_all_files_unique_transcribe()
+dict_build = db.get_all_files_unique_transcribe()
+
+for key in dict_build:
+    print("======", key)
+    print(dict_build[key])
+    print(new_dict[key])
