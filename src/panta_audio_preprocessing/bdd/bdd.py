@@ -96,7 +96,6 @@ class PantaDB:
         transcription = [file[1] for file in files]
         all_name_file_process = ['_'.join(file.split("_")[:-2]) + file.split("_")[-1] for file in files]
         for file, transcription in zip(all_name_file_process, transcription):
-            if len([f for f in all_name_file_process if f == file]) == 1:
-                output[file] = transcription
+            output[file] = transcription
         return output
 
