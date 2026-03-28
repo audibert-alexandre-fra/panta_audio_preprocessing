@@ -14,8 +14,8 @@ for key in data:
     if data[key]["duration"] > 6:
         i += 1
         duration += data[key]["duration"]
-    if not data[key]["path"].endwith(".json"):
+    if not data[key]["path"].endswith(".json"):
         print(data[key]["path"])
     
 
-print(i, duration)
+print(i, duration, )
