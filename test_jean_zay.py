@@ -9,9 +9,13 @@ print(data[key])
 
 i = 0
 duration = 0
+nb_not_json = 0
 for key in data:
     if data[key]["duration"] > 6:
         i += 1
         duration += data[key]["duration"]
+    if not data[key]["path"].endwith(".json"):
+        print(data[key]["path"])
+    
 
 print(i, duration)
