@@ -1,6 +1,8 @@
 import json
 import sqlite3
 
+from panta_audio_preprocessing.bdd.bdd import PantaDB
+
 
 with open("/lustre/fsn1/projects/rech/oou/uid39ok/train/train.json", "r", encoding="utf-8") as fichier:
     data = json.load(fichier)
@@ -15,9 +17,4 @@ for key in data:
     print(data[key]["duration"])
     
 
-conn = sqlite3.connect("/lustre/fsn1/projects/rech/oou/uid39ok/train/audio_processed.db")
-conn.execute("""
-    DELETE FROM segments
-    WHERE name_file LIKE '%.flac%'
-""")
-conn.commit()
+conn = PantaDB("/lustre/fsn1/projects/rech/oou/uid39ok/train/audio_processed.db")
