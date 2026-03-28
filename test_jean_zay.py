@@ -10,6 +10,7 @@ with open("/lustre/fsn1/projects/rech/oou/uid39ok/train/train.json", "r", encodi
     data = json.load(fichier)
 new_dict = {}
 for value in data.values():
+    print(value["path"], '/'.join(value["path"][2:]))
     new_dict['/'.join(value["path"][2:])] = value["trans"]
 db = PantaDB("/lustre/fsn1/projects/rech/oou/uid39ok/train/audio_processed.db")
 dict_build = db.get_all_files_unique_transcribe()
