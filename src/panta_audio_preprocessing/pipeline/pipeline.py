@@ -159,7 +159,7 @@ class Pipeline:
                 if len(parts) < 2 or parts[1] not in sub_folder:
                     continue
 
-            if member.name.endswith((".mp3", ".mp4", ".wav", ".flac")):
+            if member.name.endswith((".mp3", ".mp4", ".wav")):
                 name_file_in_tar = str(Path(name_new_folder) / Path(*Path(member.name).parts[1:]))
                 if name_file_in_tar in already_seing:
                     continue
