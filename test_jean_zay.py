@@ -14,7 +14,7 @@ for key in data:
     if data[key]["duration"] > 6:
         i += 1
         duration += data[key]["duration"]
-    if not data[key]["path"].endswith(".json"):
+    if not data[key]["path"].endswith(".wav"):
         print(data[key]["path"])
     
 
