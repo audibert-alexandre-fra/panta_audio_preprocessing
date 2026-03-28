@@ -12,4 +12,4 @@ with open("/lustre/fsn1/projects/rech/oou/uid39ok/train/train.json", "r", encodi
     
 
 db = PantaDB("/lustre/fsn1/projects/rech/oou/uid39ok/train/audio_processed.db")
-print(db.get_all_files_unique_transcribe())
+dict = db.get_all_files_unique_transcribe()
