@@ -88,10 +88,12 @@ class PantaDB:
 
     def get_all_files_unique_transcribe(self) -> list:
         files = self.conn.execute("""
-            SELECT name_file, transcription_canary
+            SELECT name_file, transcription_canary, transcription_whisper
             FROM segments
         """).fetchall()
         output = {}
+        print(files)
+        raise
         files = [file[0] for file in files]
         transcription = [file[1] for file in files]
         all_name_file_process = ['_'.join(file.split("_")[:-2]) + file.split("_")[-1] for file in files]
