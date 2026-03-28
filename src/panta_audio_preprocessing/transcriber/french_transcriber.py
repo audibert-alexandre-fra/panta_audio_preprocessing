@@ -7,7 +7,7 @@ from transformers import AutoModelForSpeechSeq2Seq
 from torch import Tensor
 from panta_audio_preprocessing.panta_audio.panta_audio import AudioPanta
 from transformers import WhisperProcessor
-
+import logging
 
 
 class WhisperTranscriber:
@@ -17,13 +17,15 @@ class WhisperTranscriber:
         current_path = Path(__file__).parent # Catch the local path of the model
         model_id = str(current_path.parent / "pre_trained_weights" / "whisper_local") # Path to whisper large turbo v3
         self.device = "cuda:0" if torch.cuda.is_available() else "cpu" # gpu
-        self.torch_dtype = torch.float16 if torch.cuda.is_available() else torch.float32 # gpu
+        self.torch_dtype = torch.float32 # gpu
+        logging.info("load wisper")
         self.model = AutoModelForSpeechSeq2Seq.from_pretrained(
             model_id,
             torch_dtype=self.torch_dtype,
             low_cpu_mem_usage=True,
             local_files_only=True
         ) # Build Model
+        logging.info("end load_whisper")
         self.model.to(self.device) # Set the model to right device
         if torch.cuda.is_available():
             self.model = torch.compile(self.model, mode="reduce-overhead") # compile seem to be better

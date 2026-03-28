@@ -19,7 +19,24 @@ from panta_audio_preprocessing.transcriber.transcriber_canary import CanaryTrans
 import re
 import unicodedata
 from tqdm import tqdm
-wer_metric = evaluate.load("wer")
+from evaluate import load
+from datasets import DownloadConfig
+
+hf_home = os.environ.get("HF_HOME", os.path.expanduser("~/.cache/huggingface"))
+logging.info(f"HF_HOME = {hf_home}")
+
+cache_dir = os.path.join(hf_home, "modules", "evaluate_modules")
+logging.info(f"Cache directory utilisé pour evaluate: {cache_dir}")
+
+logging.info("download wer")
+download_config = DownloadConfig(force_download=False)
+try:
+    wer_metric = evaluate.load("/lustre/fswork/projects/rech/oou/uid39ok/.cache/huggingface/modules/evaluate_modules/metrics/evaluate-metric--wer/e41eaa77ca7152430cd94704de20946c1b004b5b488ab5d20b26fb81c6c15506/wer.py")
+except:
+    logging.info("Try download online")
+    wer_metric = evaluate.load("wer")
+
+logging.info("end download wer")
 
 
 def normalize_text(text: str) -> str:
@@ -46,11 +63,17 @@ def normalize_text(text: str) -> str:
 class Pipeline:
     def __init__(self) -> None:
         """ Constructor """
+        logging.info("Load VAD")
         self.vad = Vad() # Init VAD
+        logging.info("load speaker_identifcateur")
         self.speaker_identificateur = SpeakerIdentificater() # Init SpeakerIdentificater
+        logging.info("load whisper")
         self.transcriber = WhisperTranscriber() # Init FrenchSpeechTranscriber
+        logging.info("Load canary")
         self.transcriber_2 = CanaryTranscriber()
+        logging.info("Load music detector")
         self.music_detection = MusicDetector()
+        logging.info("End building pipeline")
     
     def process(self, audio: AudioPanta | list[AudioPanta]) -> list[AudioPanta] | None:
         """ Process audio file """
@@ -96,7 +119,7 @@ class Pipeline:
         logging.info(f"END PROCESS audio, time transcription: {time() - time_transcription}")
         return audio_split
 
-    def process_folder_transcription(self, folder_path: str) -> None:
+    def process_folder_transcription(self, folder_path: str, sub_folder: list | None) -> None:
         """
         The idea is to process all audio files in a folder and store the result in a database, and to build a new folder
         """
@@ -129,7 +152,14 @@ class Pipeline:
         already_seing = bdd.get_all_files()
         logging.info(f"seing path {already_seing}")
         for member in tqdm(tar_folder.getmembers()):
-            if member.name.endswith((".mp3", ".mp4", ".wav")):
+            logging.info(f"file name{member.name}")
+            parts = Path(member.name).parts  # 👈 AJOUT
+
+            if sub_folder is not None:       # 👈 AJOUT
+                if len(parts) < 2 or parts[1] not in sub_folder:
+                    continue
+
+            if member.name.endswith((".mp3", ".mp4", ".wav", ".flac")):
                 name_file_in_tar = str(Path(name_new_folder) / Path(*Path(member.name).parts[1:]))
                 if name_file_in_tar in already_seing:
                     continue

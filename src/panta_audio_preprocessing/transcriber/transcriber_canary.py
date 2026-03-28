@@ -1,17 +1,21 @@
 """ Canary Model for transcription"""
 from pathlib import Path
- 
+import logging
 import soundfile as sf
 import torch
+logging.info("load as model in import")
 from nemo.collections.asr.models import EncDecMultiTaskModel
+logging.info("end load as model in import")
 from panta_audio_preprocessing.panta_audio.panta_audio import AudioPanta
- 
+
  
 class CanaryTranscriber:
     def __init__(self) -> None:
         path_to_checkpoints = str(Path(__file__).resolve().parent.parent / 'pre_trained_weights' / 'canary-1b-v2.nemo')
         self.device = 'cuda' if torch.cuda.is_available() else 'cpu' # search device
+        logging.info("load model canary")
         self.model = EncDecMultiTaskModel.restore_from(path_to_checkpoints, map_location=self.device) # init Model
+        logging.info("end load model canary")
         # Set Greedy deocoding
         decode_cfg = self.model.cfg.decoding
         decode_cfg.beam.beam_size = 1
