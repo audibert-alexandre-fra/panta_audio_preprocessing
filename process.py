@@ -6,11 +6,11 @@ import argparse
 
 os.environ["HF_DATASETS_OFFLINE"] = "1"
 os.environ["EVALUATE_OFFLINE"] = "1"
-# logging.basicConfig(
-#     level=logging.INFO,                 # mettre INFO au lieu de WARNING par défaut
-#     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-#     datefmt="%Y-%m-%d %H:%M:%S"
-# )
+logging.basicConfig(
+    level=logging.INFO,                 # mettre INFO au lieu de WARNING par défaut
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S"
+)
 from panta_audio_preprocessing.pipeline.pipeline import Pipeline
 
 def process_tar(tar_path: str, sub_folder: list | None = None):
@@ -27,7 +27,13 @@ def process_tar(tar_path: str, sub_folder: list | None = None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Traitement d'un fichier TAR")
 
-    name_file = "/lustre/fsn1/projects/rech/oou/uid39ok/train/audio.tar"
+    name_file = "/lustre/fsn1/projects/rech/oou/uid39ok/audiocite/wavs.tar"
+
+    parser.add_argument(
+        "--tar_path",
+        default=name_file,
+        help="Chemin vers le fichier TAR à traiter"
+    )
     parser.add_argument(
         "--sub_folder",
         nargs="*",   # permet de passer 0, 1 ou plusieurs valeurs
@@ -38,6 +44,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     process_tar(
-        tar_path=name_file,
+        tar_path=args.tar_path,
         sub_folder=args.sub_folder
     )

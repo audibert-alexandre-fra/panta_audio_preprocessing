@@ -111,10 +111,14 @@ class Pipeline:
             self.transcriber_2.get_transcribe_batch(audios=audios)
             logging.info(f" {time() - a} time canary")
             for audio in audios:
-                audio.score = wer_metric.compute(
-                    predictions=[normalize_text(audio.transcription_whisper)],
-                    references=[normalize_text(audio.transcription_canary)]
-                )
+                try:
+                    audio.score = wer_metric.compute(
+                        predictions=[normalize_text(audio.transcription_whisper)],
+                        references=[normalize_text(audio.transcription_canary)]
+                    )
+                except Exception as e:
+                    logging.info(f"Error computing WER for audio {audio.name}: {e}")
+                    audio.score = 1.0
                 self.music_detection(audio=audio)
         logging.info(f"END PROCESS audio, time transcription: {time() - time_transcription}")
         return audio_split
@@ -156,14 +160,17 @@ class Pipeline:
             parts = Path(member.name).parts  # 👈 AJOUT
 
             if sub_folder is not None:       # 👈 AJOUT
-                if len(parts) < 2 or parts[1] not in sub_folder:
-                    continue
+            	if not any(folder in parts for folder in sub_folder):
+            		continue
 
             if member.name.endswith((".mp3", ".mp4", ".wav")):
                 name_file_in_tar = str(Path(name_new_folder) / Path(*Path(member.name).parts[1:]))
                 if name_file_in_tar in already_seing:
                     continue
                 extract_one = tar_folder.extractfile(member) # Extract one file
+                if extract_one is None:
+                    logging.warning(f"Could not extract {member.name} from tar file")
+                    continue
                 older_name_in_path = path_to_build_folder / Path(*Path(member.name).parts[1:]) # Absolute path with new name, in new folder
                 older_name_in_path.parent.mkdir(parents=True, exist_ok=True)
                 audio = AudioPanta.from_bytes(
@@ -183,7 +190,7 @@ class Pipeline:
             results = self.process(audio=batch)
             if results is not None:
                 for audio in results:
-                        audio.save_with_name_file_path()
+                        audio.save_with_name_file_path(path_to_save=path_to_build_folder.parent)
                         bdd.insert(audio.build_segment_record())
 
 
