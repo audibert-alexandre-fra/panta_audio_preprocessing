@@ -1,5 +1,6 @@
-data/*
 .venv
 __pycache__/
 src/panta_audio_preprocessing/pre_trained_weights/*
 dev/*
+*.png
+*.txt
