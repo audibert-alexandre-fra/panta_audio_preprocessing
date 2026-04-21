@@ -8,7 +8,7 @@ import shutil
 import os
 
 
-db = PantaDB("/lustre/fsstor/projects/rech/oou/commun/data_model_generatif/aligned/jodas_1/yodas2_fr000_processed.db")
+db = PantaDB("/lustre/fsn1/projects/rech/oou/uid39ok/epac/EPAC_flowbert_processed.db")
 data = db.conn.execute('SELECT name_file, duration, transcription_canary, score_transcription  FROM segments')
 all_durations = data.fetchall()
 nb = 0

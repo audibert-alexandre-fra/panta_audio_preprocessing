@@ -1,7 +1,7 @@
 from panta_audio_preprocessing.bdd.bdd import PantaDB
 
 
-db = PantaDB("/lustre/fsn1/projects/rech/oou/uid39ok/mls_dataset/audio_processed.db")
+db = PantaDB("/lustre/fsn1/projects/rech/oou/uid39ok/epac/EPAC_flowbert_processed.db")
 
 all_file = db.conn.execute("SELECT name_file FROM segments").fetchall()
 print("Number of file in database: ", len(all_file))
