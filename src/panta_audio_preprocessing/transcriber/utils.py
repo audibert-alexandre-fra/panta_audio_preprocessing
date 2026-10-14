@@ -1,11 +1,11 @@
 import librosa
 import numpy as np
 
-from panta_audio_preprocessing.constant import MIN_DURATION
+from panta_audio_preprocessing.constant import MAX_SEGMENT_DURATION, MIN_SEGMENT_DURATION, SPLIT_SEARCH_START
 from panta_audio_preprocessing.panta_audio.panta_audio import AudioPanta
 
 
-def find_split_points(audio: np.ndarray, sr: float, search_start: int=25, search_end: int=30) -> np.ndarray | None:
+def find_split_points(audio: np.ndarray, sr: float, search_start: float = SPLIT_SEARCH_START, search_end: float = MAX_SEGMENT_DURATION) -> np.ndarray | None:
     """
     """
     frame_length = 512
@@ -14,8 +14,8 @@ def find_split_points(audio: np.ndarray, sr: float, search_start: int=25, search
     split_points = []
     current = 0
     while current + search_end * sr < len(audio):
-        frame_start = (current + search_start * sr) // hop_length
-        frame_end   = (current + search_end * sr)   // hop_length
+        frame_start = int(current + search_start * sr) // hop_length
+        frame_end   = int(current + search_end * sr)   // hop_length
         frame_end   = min(frame_end, len(rms))
         
         quietest_frame  = frame_start + np.argmin(rms[frame_start:frame_end])
@@ -24,7 +24,7 @@ def find_split_points(audio: np.ndarray, sr: float, search_start: int=25, search
         split_points.append(quietest_sample)
         current = quietest_sample  # repart du point de coupe trouvé
     
-    if len(audio) - current > MIN_DURATION  * sr:
+    if len(audio) - current > MIN_SEGMENT_DURATION * sr:
         split_points.append(len(audio))
     if len(split_points) == 0:
         return None

@@ -11,7 +11,7 @@ from typing import Any
 from pyannote.audio import Pipeline
 import torch
 
-from panta_audio_preprocessing.constant import MAX_BLANKS_DURATION, MIN_DURATION
+from panta_audio_preprocessing.constant import MAX_BLANKS_DURATION, MIN_SEGMENT_DURATION
 from panta_audio_preprocessing.panta_audio.panta_audio import AudioPanta
 
 
@@ -63,7 +63,7 @@ class SpeakerIdentificater:
             sr = audio.sampling_rate
             audio_len = len(audio.audio_array)
             for turn in speaker_diarization:
-                if turn.duration > MIN_DURATION:
+                if turn.duration > MIN_SEGMENT_DURATION:
                     start_idx = max(0, math.floor(turn.start * sr))
                     end_idx = min(math.ceil(turn.end * sr), audio_len)
                     audio_save = AudioPanta(

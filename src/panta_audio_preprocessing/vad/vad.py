@@ -3,7 +3,7 @@ from pathlib import Path
 
 import torch
 from silero_vad import get_speech_timestamps
-from panta_audio_preprocessing.constant import MAX_BLANKS_DURATION, MIN_DURATION, SAMPLING_RATE
+from panta_audio_preprocessing.constant import MAX_BLANKS_DURATION, MIN_SEGMENT_DURATION, SAMPLING_RATE
 from panta_audio_preprocessing.panta_audio.panta_audio import AudioPanta
 import torch
 
@@ -35,7 +35,7 @@ class Vad:
             model=self.model,
             audio=torch.tensor(audio_array).to(self.device),
             sampling_rate=SAMPLING_RATE,
-            min_speech_duration_ms=MIN_DURATION * 1_000,
+            min_speech_duration_ms=MIN_SEGMENT_DURATION * 1_000,
             min_silence_duration_ms=MAX_BLANKS_DURATION * 1_000
         ) # Get the detected voice
         if len(detected_voice) == 0:

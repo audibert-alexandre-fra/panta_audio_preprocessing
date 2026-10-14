@@ -2,11 +2,13 @@ from pathlib import Path
 
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from panta_audio_preprocessing.bdd.bdd import PantaDB
+from panta_audio_preprocessing.export.task_filter import STT_PROFILE, select_segments
 import json
 import argparse
 import torch
 
 THRESHOLD = 300
+MIN_WORDS_FOR_PERPLEXITY = 4 # perplexity is meaningless on very short texts ("oui", "d'accord")
 path_to_model = str(Path(__file__).resolve().parent.parent / "src" / "panta_audio_preprocessing" / "pre_trained_weights" / "gpt-fr-cased-small")
 tokenizer = AutoTokenizer.from_pretrained(path_to_model)
 model = AutoModelForCausalLM.from_pretrained(path_to_model)
@@ -24,33 +26,22 @@ def process_dataset(path_db: str):
     path_to_data = Path(path_db).resolve()
     db = PantaDB(path_db)
 
-    # Read data from our bdd
-    data = db.conn.execute("""
-        SELECT name_file, duration, transcription_canary
-        FROM segments
-        WHERE music_detection = 1
-        AND score_transcription < 0.1
-    """).fetchall()
-
-    transcription_canary = [d[2] for d in data]
-    duration = [d[1] for d in data]
-    data_path = [d[0] for d in data]
-
-    print(f"Total duration au debut: {sum(duration) / 3600:.2f}h")
+    segments = select_segments(db, STT_PROFILE)
 
     all_output = []
     all_duration = 0
 
-    for transcription_c, single_path, d in zip(transcription_canary, data_path, duration):
-        ppl = perplexity(transcription_c)
-        if ppl < THRESHOLD:
-            all_duration += d
-            all_output.append(
-                {
-                    "speech_path": str(path_to_data.parent / single_path),
-                    "text": transcription_c,
-                }
-            )
+    for segment in segments:
+        transcription_c = segment.transcription_canary
+        if len(transcription_c.split()) >= MIN_WORDS_FOR_PERPLEXITY and perplexity(transcription_c) >= THRESHOLD:
+            continue
+        all_duration += segment.duration
+        all_output.append(
+            {
+                "speech_path": str(path_to_data.parent / segment.name_file),
+                "text": transcription_c,
+            }
+        )
 
     print(f"Total duration: {all_duration / 3600:.2f}h")
     print("nb file: ", len(all_output))
