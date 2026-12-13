@@ -1,6 +1,33 @@
+# Environment
 .venv
+.python-version.local
+
+# Python artifacts
 __pycache__/
+*.pyc
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+
+# Pre-trained weights (download them with scripts/download_models.py)
 src/panta_audio_preprocessing/pre_trained_weights/*
+
+# Data and processing outputs (never commit them)
+*.tar
+*.db
+*.wav
+*.flac
+*.mp3
+data/audios/
+data/data_develop/
+data/test_archi*/
+data_ft_*/
+data_ft_*.json
+speech2text_*.json
+data/*.json
+
+# Misc
 dev/*
 *.png
 *.txt

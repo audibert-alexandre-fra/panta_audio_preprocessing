@@ -9,10 +9,10 @@ class MusicDetector():
     def __init__(self) -> None:
         """ Constructor of Music Detector """
         self.device = "cuda:0" if torch.cuda.is_available() else "cpu" # gpu
-        path_to_checkpoints = str(Path(__file__).resolve().parent.parent / 'pre_trained_weights' / 'ssl-music-detection-music2vec')
+        path_to_checkpoints = Path(__file__).resolve().parent.parent / 'pre_trained_weights' / 'ssl-music-detection-music2vec'
         self.model = AutoModel.from_pretrained(
             path_to_checkpoints,
-            trust_remote_code=True,
+            #trust_remote_code=True,
             local_files_only=True
         )
         self.model.to(device=self.device)

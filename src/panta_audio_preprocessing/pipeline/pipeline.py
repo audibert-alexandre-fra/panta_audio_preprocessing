@@ -72,7 +72,7 @@ class Pipeline:
         logging.info("Load canary")
         self.transcriber_2 = CanaryTranscriber()
         logging.info("Load music detector")
-        self.music_detection = MusicDetector()
+        #self.music_detection = MusicDetector()
         logging.info("End building pipeline")
     
     def process(self, audio: AudioPanta | list[AudioPanta]) -> list[AudioPanta] | None:
@@ -119,7 +119,7 @@ class Pipeline:
                 except Exception as e:
                     logging.info(f"Error computing WER for audio {audio.name}: {e}")
                     audio.score = 1.0
-                self.music_detection(audio=audio)
+                #self.music_detection(audio=audio)
         logging.info(f"END PROCESS audio, time transcription: {time() - time_transcription}")
         return audio_split
 

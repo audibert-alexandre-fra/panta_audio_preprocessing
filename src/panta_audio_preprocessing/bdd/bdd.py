@@ -5,7 +5,7 @@ import sqlite3
 from typing import Any
 from panta_audio_preprocessing.panta_audio.panta_audio import SegmentRecord
 import time
-
+import logging
 
 def save_json(path: str, data: dict[str, Any]):
     if not(path.endswith(".json")):
